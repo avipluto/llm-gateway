@@ -5,3 +5,5 @@ __pycache__/
 data/
 .env
 *.egg-info/
+# video source project (kept local; the rendered film is in docs/)
+video/

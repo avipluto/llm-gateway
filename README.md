@@ -27,6 +27,16 @@ It speaks the OpenAI Chat Completions API (including streaming), so any OpenAI S
                                                       ledger · Prometheus · OpenTelemetry
 ```
 
+## Watch: how it works in 50 seconds
+
+[![LLM Gateway explainer: one request travels through a cardboard mailroom](docs/explainer-poster.jpg)](docs/llm-gateway-explainer.mp4)
+
+One request, *"Where is my order?"*, goes through the gateway: its key is checked, the intern's flood is rate-limited,
+the budget is checked, OpenAI fails over to Anthropic, and the cost is written to the ledger.
+Click the picture to play ([docs/llm-gateway-explainer.mp4](docs/llm-gateway-explainer.mp4)).
+
+<sub>Sound effects: "Metal Clank 1" by JustInvoke and "Waterdrop" by Porphyr (freesound.org), CC BY 4.0. Other sounds CC0.</sub>
+
 ## Run it for free
 
 Everything works without paid API keys: `openai` and `anthropic` point at **mock providers**
