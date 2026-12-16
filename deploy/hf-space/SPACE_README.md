@@ -34,7 +34,7 @@ about 4 minutes, so you can watch the gateway fail over to the next provider.
 The demo team keys are public, and they reach only the mock providers:
 
 ```bash
-curl https://avipluto-llm-gateway.hf.space/v1/chat/completions \
+curl https://aviral1629-llm-gateway.hf.space/v1/chat/completions \
   -H "Authorization: Bearer gw-demo-support-key" \
   -H "Content-Type: application/json" \
   -d '{"model": "fast", "messages": [{"role": "user", "content": "Hello!"}]}'
