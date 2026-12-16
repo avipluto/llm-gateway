@@ -1,5 +1,14 @@
 # LLM Gateway
 
+**Live demo:** https://llm-gateway-bcgv.onrender.com (lite version on Render's free plan, with mock providers.
+If it has been idle it sleeps, so the first visit takes about a minute to wake.) Try the API with a public demo key:
+
+```bash
+curl https://llm-gateway-bcgv.onrender.com/v1/chat/completions \
+  -H "Authorization: Bearer gw-demo-support-key" -H "Content-Type: application/json" \
+  -d '{"model": "fast", "messages": [{"role": "user", "content": "Hello!"}]}'
+```
+
 One proxy that every LLM request in a company goes through. Apps talk to the gateway
 instead of calling OpenAI, Anthropic or Ollama directly, and the gateway:
 
