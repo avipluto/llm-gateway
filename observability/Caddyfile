@@ -1,0 +1,31 @@
+# One front door for everything at http://localhost:8000
+#   /             -> admin portal (redirect)
+#   /admin, /v1   -> the gateway (portal, OpenAI-compatible API, /metrics, /docs)
+#   /grafana      -> Grafana dashboard
+#   /jaeger       -> Jaeger traces
+#   /prometheus   -> Prometheus
+{
+	admin off
+	auto_https off
+}
+
+:8000 {
+	handle /grafana* {
+		reverse_proxy grafana:3000
+	}
+	handle /jaeger* {
+		reverse_proxy jaeger:16686
+	}
+	handle /prometheus* {
+		reverse_proxy prometheus:9090
+	}
+	handle / {
+		redir * /admin 302
+	}
+	handle {
+		# flush_interval -1 passes streamed (SSE) chat responses through immediately
+		reverse_proxy gateway:8000 {
+			flush_interval -1
+		}
+	}
+}

@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>LLM Gateway · Admin</title>
+<style>
+  :root {
+    --bg: #f6f7f9; --card: #fff; --ink: #1c2430; --muted: #5d6878; --line: #e3e7ed;
+    --accent: #3157d5; --accent-soft: #e9eefc; --ok: #1f8a4c; --ok-soft: #e5f5ec;
+    --warn: #b7700b; --warn-soft: #fdf2e1; --bad: #c4314b; --bad-soft: #fbe8ec;
+    --radius: 10px;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 14px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--ink); background: var(--bg); }
+  header { background: var(--card); border-bottom: 1px solid var(--line); padding: 12px 28px; display: flex; align-items: center; gap: 16px; position: sticky; top: 0; z-index: 5; }
+  header h1 { font-size: 16px; margin: 0; }
+  header .sub { color: var(--muted); }
+  #providers { margin-left: auto; display: flex; gap: 6px; }
+  nav { display: flex; gap: 2px; margin-left: 12px; }
+  nav a { color: var(--muted); text-decoration: none; padding: 6px 10px; border-radius: 6px; font-weight: 500; }
+  nav a:hover { background: #eef0f3; color: var(--ink); }
+  nav a.on { background: var(--accent-soft); color: var(--accent); }
+  nav a .ext { font-size: 11px; opacity: .7; margin-left: 3px; }
+  main { max-width: 1180px; margin: 0 auto; padding: 24px 28px 60px; }
+  h2 { font-size: 18px; margin: 0 0 4px; }
+  .lead { color: var(--muted); margin: 0 0 16px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: var(--radius); padding: 20px; margin-bottom: 24px; }
+  .row { display: flex; gap: 16px; flex-wrap: wrap; }
+  .col { flex: 1 1 260px; min-width: 0; }
+  label { display: block; font-weight: 600; margin: 0 0 4px; font-size: 13px; }
+  .hint { color: var(--muted); font-size: 12px; font-weight: 400; }
+  input[type=text], input[type=number], input[type=password], select, textarea {
+    width: 100%; padding: 8px 10px; border: 1px solid var(--line); border-radius: 7px; font: inherit; background: #fff; color: var(--ink);
+  }
+  input:focus, select:focus, textarea:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+  textarea { resize: vertical; min-height: 56px; }
+  .field { margin-bottom: 14px; }
+  button { font: inherit; border: 1px solid var(--line); background: #fff; color: var(--ink); padding: 7px 14px; border-radius: 7px; cursor: pointer; }
+  button:hover { border-color: #c5ccd6; }
+  button.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 600; }
+  button.primary:hover { filter: brightness(1.07); }
+  button.small { padding: 3px 9px; font-size: 12px; }
+  button.danger { color: var(--bad); }
+  button:disabled { opacity: .5; cursor: default; }
+  .pill { display: inline-block; padding: 1px 8px; border-radius: 99px; font-size: 12px; background: var(--accent-soft); color: var(--accent); margin: 1px 4px 1px 0; white-space: nowrap; }
+  .pill.ok { background: var(--ok-soft); color: var(--ok); }
+  .pill.bad { background: var(--bad-soft); color: var(--bad); }
+  .pill.warn { background: var(--warn-soft); color: var(--warn); }
+  .pill.grey { background: #eef0f3; color: var(--muted); }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 12px; color: var(--muted); font-weight: 600; padding: 8px 10px; border-bottom: 1px solid var(--line); }
+  td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; }
+  tr:last-child td { border-bottom: 0; }
+  td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .teamname { font-weight: 600; }
+  .desc { color: var(--muted); font-size: 12px; max-width: 280px; }
+  .bar { height: 6px; background: #eef0f3; border-radius: 99px; overflow: hidden; margin-top: 5px; width: 140px; }
+  .bar > span { display: block; height: 100%; background: var(--ok); }
+  .bar.warn > span { background: var(--warn); } .bar.bad > span { background: var(--bad); }
+  .mono { font-family: ui-monospace, "Cascadia Code", Consolas, monospace; font-size: 12px; }
+  .muted { color: var(--muted); }
+  .steps { counter-reset: step; }
+  .step { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 16px; }
+  .step:first-child { border-top: 0; padding-top: 0; margin-top: 0; }
+  .step h3 { font-size: 14px; margin: 0 0 12px; }
+  .step h3::before { counter-increment: step; content: counter(step); display: inline-grid; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--accent); color: #fff; font-size: 12px; margin-right: 8px; }
+  .routes { display: grid; grid-template-columns: repeat(auto-fit, minmax(230px, 1fr)); gap: 10px; }
+  .route { border: 1px solid var(--line); border-radius: 8px; padding: 10px 12px; cursor: pointer; }
+  .route:hover { border-color: #c5ccd6; }
+  .route.sel { border-color: var(--accent); box-shadow: 0 0 0 2px var(--accent-soft); }
+  .route .name { font-weight: 700; }
+  .chain { font-size: 12px; color: var(--muted); margin-top: 4px; }
+  .estimate { background: #fafbfc; border: 1px solid var(--line); border-radius: 8px; padding: 14px; }
+  .big { font-size: 26px; font-weight: 700; letter-spacing: -.5px; }
+  .kpis { display: flex; gap: 24px; flex-wrap: wrap; margin-bottom: 10px; }
+  .kpi .lbl { font-size: 12px; color: var(--muted); }
+  .assume { font-size: 12px; color: var(--muted); margin: 8px 0 0; padding-left: 18px; }
+  .checks label { display: inline-flex; align-items: center; gap: 6px; font-weight: 400; margin-right: 14px; }
+  .actions { display: flex; gap: 8px; align-items: center; margin-top: 8px; }
+  .error { color: var(--bad); font-size: 13px; }
+  dialog { border: 0; border-radius: 12px; padding: 0; width: min(560px, 92vw); box-shadow: 0 20px 60px rgba(20,30,50,.25); }
+  dialog::backdrop { background: rgba(20, 28, 40, .45); }
+  .dlg { padding: 22px; }
+  .dlg h3 { margin: 0 0 6px; }
+  .keybox { display: flex; gap: 8px; margin: 12px 0; }
+  .keybox code { flex: 1; background: #10151d; color: #e6edf6; padding: 10px 12px; border-radius: 7px; overflow-x: auto; white-space: nowrap; }
+  pre { background: #10151d; color: #e6edf6; padding: 12px; border-radius: 7px; overflow-x: auto; font-size: 12px; margin: 8px 0 0; }
+  .warnbox { background: var(--warn-soft); color: #7a4a06; border-radius: 7px; padding: 8px 12px; font-size: 13px; }
+  #login { max-width: 420px; margin: 80px auto; }
+  .empty { color: var(--muted); padding: 20px; text-align: center; }
+</style>
+</head>
+<body>
+<header>
+  <h1>LLM Gateway</h1>
+  <nav aria-label="Tools">
+    <a href="/admin" class="on" aria-current="page">Teams &amp; keys</a>
+    <a href="/grafana/d/llm-gateway/llm-gateway" target="_blank" rel="noopener" title="Live charts: traffic, failovers, spend (Grafana)">Dashboard<span class="ext">↗</span></a>
+    <a href="/jaeger/search?service=llm-gateway" target="_blank" rel="noopener" title="Step-by-step timeline of each request (Jaeger)">Traces<span class="ext">↗</span></a>
+    <a href="/prometheus/graph" target="_blank" rel="noopener" title="Raw metrics and queries (Prometheus)">Metrics<span class="ext">↗</span></a>
+    <a href="/docs" target="_blank" rel="noopener" title="Interactive API reference">API docs<span class="ext">↗</span></a>
+  </nav>
+  <div id="providers"></div>
+  <button id="logout" class="small" hidden>Sign out</button>
+</header>
+
+<main>
+  <section id="login" class="card" hidden>
+    <h2>Sign in</h2>
+    <p class="lead">Enter the gateway's admin key. It stays in this browser tab only.</p>
+    <form id="loginForm">
+      <div class="field"><input id="adminKey" type="password" autocomplete="off" placeholder="gw-…-admin-key" required></div>
+      <div class="actions"><button class="primary">Sign in</button><span id="loginErr" class="error"></span></div>
+    </form>
+  </section>
+
+  <div id="app" hidden>
+    <section class="card">
+      <h2>Teams</h2>
+      <p class="lead">Who may use AI through the gateway, with which models, and how much of their budget is spent this month.</p>
+      <table>
+        <thead><tr><th>Team</th><th>Models</th><th>Spend this month</th><th class="num">Limits</th><th>Key</th><th>Status</th><th></th></tr></thead>
+        <tbody id="teams"></tbody>
+      </table>
+    </section>
+
+    <section class="card">
+      <h2>Register a team</h2>
+      <p class="lead">Describe what the team is building and how much they'll use it. The estimate suggests a budget and limits; you can change them before creating the key.</p>
+      <form id="createForm" class="steps" autocomplete="off">
+        <div class="step">
+          <h3>What are they building?</h3>
+          <div class="row">
+            <div class="col field"><label for="name">Team / project name <span class="hint">lowercase, digits, dashes</span></label>
+              <input id="name" type="text" required pattern="[a-z0-9][a-z0-9\-]{1,31}" placeholder="support-bot"></div>
+            <div class="col field"><label for="preset">Kind of project</label><select id="preset"></select></div>
+          </div>
+          <div class="field"><label for="description">Description <span class="hint">optional</span></label>
+            <textarea id="description" maxlength="500" placeholder="Answers customer questions about orders on the website chat."></textarea></div>
+        </div>
+
+        <div class="step">
+          <h3>Which model?</h3>
+          <div id="routes" class="routes"></div>
+          <div class="field" style="margin-top:12px"><span class="hint">Each option is an ordered list. If the first provider fails, the gateway uses the next one.</span></div>
+        </div>
+
+        <div class="step">
+          <h3>How much will they use it?</h3>
+          <div class="row">
+            <div class="col field"><label for="rpd">Requests per day</label><input id="rpd" type="number" min="1" value="1000" required></div>
+            <div class="col field"><label for="ptok">Tokens in per request <span class="hint">prompt + context</span></label><input id="ptok" type="number" min="1" required></div>
+            <div class="col field"><label for="otok">Tokens out per request <span class="hint">the answer</span></label><input id="otok" type="number" min="1" required></div>
+          </div>
+          <div id="estimate" class="estimate"><span class="muted">Pick a model to see the estimate.</span></div>
+        </div>
+
+        <div class="step">
+          <h3>Budget and limits</h3>
+          <div class="row">
+            <div class="col field"><label for="budget">Monthly budget (USD)</label><input id="budget" type="number" min="0" step="0.01" required></div>
+            <div class="col field"><label for="rpm">Requests per minute</label><input id="rpm" type="number" min="1" required></div>
+            <div class="col field"><label for="tpm">Tokens per minute</label><input id="tpm" type="number" min="1" required></div>
+          </div>
+          <div class="field checks"><label style="display:block;font-weight:600;margin-bottom:6px">Also allow <span class="hint">the chosen model is always allowed</span></label><span id="extraModels"></span></div>
+          <div class="actions"><button class="primary" id="createBtn">Create team and key</button><span id="createErr" class="error"></span></div>
+        </div>
+      </form>
+    </section>
+  </div>
+</main>
+
+<dialog id="keyDlg"><div class="dlg">
+  <h3 id="keyTitle">Team created</h3>
+  <div class="warnbox">Copy this key now. It is shown only once; the gateway stores only its hash.</div>
+  <div class="keybox"><code id="keyValue" class="mono"></code><button id="copyKey" class="small">Copy</button></div>
+  <div class="muted">Give it to the team. Their code uses it like an OpenAI key:</div>
+  <pre id="snippet"></pre>
+  <div class="actions" style="justify-content:flex-end;margin-top:16px"><button class="primary" id="keyDone">Done</button></div>
+</div></dialog>
+
+<dialog id="editDlg"><div class="dlg">
+  <h3>Edit <span id="editName"></span></h3>
+  <form id="editForm">
+    <div class="field"><label for="eDesc">Description</label><textarea id="eDesc" maxlength="500"></textarea></div>
+    <div class="row">
+      <div class="col field"><label for="eBudget">Monthly budget (USD)</label><input id="eBudget" type="number" min="0" step="0.01" required></div>
+      <div class="col field"><label for="eRpm">Requests / min</label><input id="eRpm" type="number" min="1" required></div>
+      <div class="col field"><label for="eTpm">Tokens / min</label><input id="eTpm" type="number" min="1" required></div>
+    </div>
+    <div class="field checks"><label style="display:block;font-weight:600;margin-bottom:6px">Allowed models</label><span id="eModels"></span></div>
+    <div class="actions" style="justify-content:flex-end">
+      <span id="editErr" class="error" style="margin-right:auto"></span>
+      <button type="button" id="editCancel">Cancel</button><button class="primary">Save</button>
+    </div>
+  </form>
+</div></dialog>
+
+<script>
+"use strict";
+const $ = (id) => document.getElementById(id);
+const state = { data: null, route: null, presetKey: null };
+
+function el(tag, attrs = {}, ...kids) {
+  const n = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (k === "class") n.className = v;
+    else if (k.startsWith("on")) n.addEventListener(k.slice(2), v);
+    else if (v !== false && v != null) n.setAttribute(k, v === true ? "" : v);
+  }
+  for (const kid of kids.flat()) if (kid != null) n.append(kid instanceof Node ? kid : String(kid));
+  return n;
+}
+const usd = (x) => x == null ? "—" : "$" + (x >= 100 ? x.toLocaleString(undefined, {maximumFractionDigits: 0})
+                                         : x >= 1 ? x.toFixed(2) : x.toFixed(x === 0 ? 0 : 4));
+const num = (x) => Number(x).toLocaleString();
+
+async function api(path, opts = {}) {
+  const key = sessionStorage.getItem("gwAdminKey");
+  const res = await fetch(path, { ...opts, headers: { "Content-Type": "application/json", Authorization: "Bearer " + key, ...(opts.headers || {}) } });
+  const body = await res.json().catch(() => ({}));
+  if (res.status === 401) { signOut(); throw new Error("Admin key rejected."); }
+  if (!res.ok) throw new Error(body?.error?.message || ("HTTP " + res.status));
+  return body;
+}
+
+// ---------------------------------------------------------------- auth
+function signOut() { sessionStorage.removeItem("gwAdminKey"); $("app").hidden = true; $("logout").hidden = true; $("login").hidden = false; $("providers").replaceChildren(); }
+$("logout").onclick = signOut;
+$("loginForm").onsubmit = async (e) => {
+  e.preventDefault();
+  sessionStorage.setItem("gwAdminKey", $("adminKey").value.trim());
+  $("loginErr").textContent = "";
+  try { await load(); } catch (err) { $("loginErr").textContent = err.message; }
+};
+
+// ---------------------------------------------------------------- load + render
+async function load() {
+  state.data = await api("/admin/api/overview");
+  $("login").hidden = true; $("app").hidden = false; $("logout").hidden = false;
+  renderProviders(); renderTeams();
+  if (!$("preset").options.length) initForm();
+}
+
+function renderProviders() {
+  const p = state.data.providers;
+  $("providers").replaceChildren(...Object.entries(p).map(([name, v]) =>
+    el("span", { class: "pill " + (v.circuit === "closed" ? "ok" : v.circuit === "open" ? "bad" : "warn"),
+                 title: "circuit " + v.circuit }, name + (v.circuit === "closed" ? " · up" : " · " + v.circuit.replace("_", "-")))));
+}
+
+function renderTeams() {
+  const rows = state.data.teams.map((t) => {
+    const pct = t.budget_used_pct ?? 0;
+    const barCls = pct >= 95 ? "bar bad" : pct >= 75 ? "bar warn" : "bar";
+    return el("tr", {},
+      el("td", {}, el("div", { class: "teamname" }, t.name), t.description ? el("div", { class: "desc" }, t.description) : null),
+      el("td", {}, t.allowed_models.map((m) => el("span", { class: "pill" }, m))),
+      el("td", {}, el("div", {}, usd(t.spent_usd), el("span", { class: "muted" }, " of " + usd(t.monthly_budget_usd))),
+        el("div", { class: barCls }, el("span", { style: `width:${Math.min(100, pct)}%` })),
+        el("div", { class: "muted", style: "font-size:12px" }, (t.budget_used_pct ?? 0) + "% used")),
+      el("td", { class: "num" }, el("div", {}, num(t.requests_per_minute) + " req/min"), el("div", { class: "muted" }, num(t.tokens_per_minute) + " tok/min")),
+      el("td", {}, el("span", { class: "mono muted" }, t.key_hint)),
+      el("td", {}, el("span", { class: "pill " + (t.active ? "ok" : "grey") }, t.active ? "active" : "disabled")),
+      el("td", { style: "white-space:nowrap" },
+        el("button", { class: "small", onclick: () => openEdit(t) }, "Edit"), " ",
+        el("button", { class: "small", onclick: () => rotate(t) }, "New key"), " ",
+        el("button", { class: "small" + (t.active ? " danger" : ""), onclick: () => toggle(t) }, t.active ? "Disable" : "Enable")));
+  });
+  $("teams").replaceChildren(...(rows.length ? rows : [el("tr", {}, el("td", { colspan: 7, class: "empty" }, "No teams yet."))]));
+}
+
+// ---------------------------------------------------------------- register form
+function routeCard(alias, targets) {
+  const first = targets[0];
+  const price = first.price ? `${usd(first.price.input_per_mtok)} in / ${usd(first.price.output_per_mtok)} out per 1M tokens` : "free (local)";
+  return el("div", { class: "route", "data-alias": alias, onclick: () => pickRoute(alias), tabindex: 0,
+                     onkeydown: (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); pickRoute(alias); } } },
+    el("div", { class: "name" }, alias),
+    el("div", {}, first.provider + " · " + first.model),
+    el("div", { class: "muted", style: "font-size:12px" }, price),
+    el("div", { class: "chain" }, "Fallbacks: " + (targets.slice(1).map((t) => t.provider).join(" → ") || "none")));
+}
+
+function initForm() {
+  const { presets, routes } = state.data;
+  $("preset").replaceChildren(...Object.entries(presets).map(([k, p]) => el("option", { value: k }, p.label)),
+                              el("option", { value: "custom" }, "Something else (enter sizes yourself)"));
+  $("preset").onchange = applyPreset;
+  $("routes").replaceChildren(...Object.entries(routes).map(([a, t]) => routeCard(a, t)));
+  for (const id of ["rpd", "ptok", "otok"]) $(id).addEventListener("input", debounce(runEstimate, 250));
+  $("ptok").addEventListener("input", () => { $("preset").value = "custom"; });
+  $("otok").addEventListener("input", () => { $("preset").value = "custom"; });
+  applyPreset();
+  pickRoute(Object.keys(routes)[0]);
+}
+
+function applyPreset() {
+  const p = state.data.presets[$("preset").value];
+  if (p) { $("ptok").value = p.prompt_tokens; $("otok").value = p.output_tokens; }
+  runEstimate();
+}
+
+function pickRoute(alias) {
+  state.route = alias;
+  document.querySelectorAll(".route").forEach((n) => n.classList.toggle("sel", n.dataset.alias === alias));
+  $("extraModels").replaceChildren(...Object.keys(state.data.routes).filter((a) => a !== alias).map((a) =>
+    el("label", {}, el("input", { type: "checkbox", value: a, class: "extra" }), a)));
+  runEstimate();
+}
+
+function debounce(fn, ms) { let t; return (...a) => { clearTimeout(t); t = setTimeout(() => fn(...a), ms); }; }
+
+async function runEstimate() {
+  if (!state.route) return;
+  const body = { route: state.route, requests_per_day: +$("rpd").value, prompt_tokens: +$("ptok").value, output_tokens: +$("otok").value };
+  if (!(body.requests_per_day > 0 && body.prompt_tokens > 0 && body.output_tokens > 0)) return;
+  let est;
+  try { est = await api("/admin/api/estimate", { method: "POST", body: JSON.stringify(body) }); }
+  catch (err) { $("estimate").replaceChildren(el("span", { class: "error" }, err.message)); return; }
+  const s = est.suggested;
+  $("budget").value = s.monthly_budget_usd; $("rpm").value = s.requests_per_minute; $("tpm").value = s.tokens_per_minute;
+  $("estimate").replaceChildren(
+    el("div", { class: "kpis" },
+      el("div", { class: "kpi" }, el("div", { class: "lbl" }, "Expected per month"), el("div", { class: "big" }, usd(est.expected_monthly_usd))),
+      el("div", { class: "kpi" }, el("div", { class: "lbl" }, "Worst case (fallback answers all)"), el("div", { class: "big muted" }, usd(est.worst_case_monthly_usd))),
+      el("div", { class: "kpi" }, el("div", { class: "lbl" }, "Volume per month"),
+        el("div", { style: "font-weight:600;margin-top:6px" }, num(est.monthly_requests) + " requests · " + num(est.monthly_tokens) + " tokens"))),
+    el("table", {},
+      el("thead", {}, el("tr", {}, el("th", {}, ""), el("th", {}, "Model"), el("th", { class: "num" }, "Per request"), el("th", { class: "num" }, "Per month"))),
+      el("tbody", {}, est.models.map((m) => el("tr", {},
+        el("td", { class: "muted" }, m.position), el("td", {}, m.provider + " · " + m.model),
+        el("td", { class: "num" }, usd(m.cost_per_request_usd)), el("td", { class: "num" }, usd(m.cost_per_month_usd)))))),
+    el("div", { style: "margin-top:10px" }, "Suggested: ", el("b", {}, usd(s.monthly_budget_usd) + "/month"), ", ",
+       el("b", {}, num(s.requests_per_minute) + " req/min"), ", ", el("b", {}, num(s.tokens_per_minute) + " tok/min"),
+       el("span", { class: "muted" }, " (filled in below)")),
+    el("ul", { class: "assume" }, est.assumptions.map((a) => el("li", {}, a))));
+}
+
+$("createForm").onsubmit = async (e) => {
+  e.preventDefault();
+  $("createErr").textContent = "";
+  if (!state.route) { $("createErr").textContent = "Pick a model."; return; }
+  const extra = [...document.querySelectorAll(".extra:checked")].map((c) => c.value);
+  const preset = state.data.presets[$("preset").value];
+  const description = $("description").value.trim() || (preset ? preset.label : "");
+  const body = { name: $("name").value.trim(), description, allowed_models: [state.route, ...extra],
+                 monthly_budget_usd: +$("budget").value, requests_per_minute: +$("rpm").value, tokens_per_minute: +$("tpm").value };
+  $("createBtn").disabled = true;
+  try {
+    const res = await api("/admin/api/teams", { method: "POST", body: JSON.stringify(body) });
+    showKey(res.team.name, res.api_key, state.route, "Team " + res.team.name + " created");
+    $("name").value = ""; $("description").value = "";
+    await load();
+  } catch (err) { $("createErr").textContent = err.message; }
+  finally { $("createBtn").disabled = false; }
+};
+
+// ---------------------------------------------------------------- key dialog
+function showKey(team, key, model, title) {
+  $("keyTitle").textContent = title;
+  $("keyValue").textContent = key;
+  $("snippet").textContent =
+`from openai import OpenAI
+
+client = OpenAI(base_url="${location.origin}/v1", api_key="${key}")
+reply = client.chat.completions.create(
+    model="${model}",
+    messages=[{"role": "user", "content": "Hello!"}],
+)`;
+  $("copyKey").textContent = "Copy";
+  $("keyDlg").showModal();
+}
+$("copyKey").onclick = async () => {
+  try { await navigator.clipboard.writeText($("keyValue").textContent); $("copyKey").textContent = "Copied"; }
+  catch { const r = document.createRange(); r.selectNodeContents($("keyValue")); getSelection().removeAllRanges(); getSelection().addRange(r); $("copyKey").textContent = "Press Ctrl+C"; }
+};
+$("keyDone").onclick = () => { $("keyValue").textContent = ""; $("snippet").textContent = ""; $("keyDlg").close(); };
+
+// ---------------------------------------------------------------- edit / rotate / toggle
+let editing = null;
+function openEdit(t) {
+  editing = t;
+  $("editName").textContent = t.name; $("editErr").textContent = "";
+  $("eDesc").value = t.description; $("eBudget").value = t.monthly_budget_usd; $("eRpm").value = t.requests_per_minute; $("eTpm").value = t.tokens_per_minute;
+  $("eModels").replaceChildren(...Object.keys(state.data.routes).map((a) =>
+    el("label", {}, el("input", { type: "checkbox", value: a, class: "emodel", checked: t.allowed_models.includes(a) || t.allowed_models.includes("*") }), a)));
+  $("editDlg").showModal();
+}
+$("editCancel").onclick = () => $("editDlg").close();
+$("editForm").onsubmit = async (e) => {
+  e.preventDefault();
+  const models = [...document.querySelectorAll(".emodel:checked")].map((c) => c.value);
+  if (!models.length) { $("editErr").textContent = "Allow at least one model."; return; }
+  try {
+    await api("/admin/api/teams/" + encodeURIComponent(editing.name), { method: "PATCH", body: JSON.stringify({
+      description: $("eDesc").value.trim(), allowed_models: models, monthly_budget_usd: +$("eBudget").value,
+      requests_per_minute: +$("eRpm").value, tokens_per_minute: +$("eTpm").value }) });
+    $("editDlg").close(); await load();
+  } catch (err) { $("editErr").textContent = err.message; }
+};
+
+async function rotate(t) {
+  if (!confirm(`Make a new key for ${t.name}? The current key stops working immediately.`)) return;
+  try {
+    const res = await api("/admin/api/teams/" + encodeURIComponent(t.name) + "/rotate-key", { method: "POST" });
+    showKey(t.name, res.api_key, t.allowed_models[0], "New key for " + t.name); await load();
+  } catch (err) { alert(err.message); }
+}
+
+async function toggle(t) {
+  if (t.active && !confirm(`Disable ${t.name}? Its requests will be refused until you enable it again.`)) return;
+  try { await api("/admin/api/teams/" + encodeURIComponent(t.name), { method: "PATCH", body: JSON.stringify({ active: !t.active }) }); await load(); }
+  catch (err) { alert(err.message); }
+}
+
+// ---------------------------------------------------------------- start
+if (sessionStorage.getItem("gwAdminKey")) load().catch(() => signOut()); else signOut();
+setInterval(() => { if (!$("app").hidden && !document.querySelector("dialog[open]")) load().catch(() => {}); }, 15000);
+</script>
+</body>
+</html>

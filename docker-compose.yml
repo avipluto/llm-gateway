@@ -1,0 +1,82 @@
+# Full stack: gateway + Redis + two mock providers + Prometheus + Grafana + Jaeger,
+# all behind one front door (Caddy) at http://localhost:8000:
+#
+#   http://localhost:8000              admin portal (with links to everything below)
+#   http://localhost:8000/v1           OpenAI-compatible API for apps
+#   http://localhost:8000/grafana      dashboard
+#   http://localhost:8000/jaeger       traces
+#   http://localhost:8000/prometheus   raw metrics
+#
+# Ollama runs on your PC (not in Docker) and is reached via host.docker.internal.
+# Ports are bound to 127.0.0.1, so nothing is exposed to your network.
+#   docker compose up --build -d
+
+x-mock: &mock
+  build: .
+  command: ["python", "-m", "mock_provider.server"]
+  environment: &mock-env
+    MOCK_HOST: 0.0.0.0
+
+services:
+  front:
+    image: caddy:2-alpine
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["./observability/Caddyfile:/etc/caddy/Caddyfile:ro"]
+    depends_on: [gateway, grafana, jaeger, prometheus]
+
+  gateway:
+    build: .
+    expose: ["8000"]
+    environment:
+      GATEWAY_HOST: 0.0.0.0
+      GW_OPENAI_BASE_URL: ${GW_OPENAI_BASE_URL:-http://mock-openai:9001/v1}
+      GW_OPENAI_API_KEY: ${GW_OPENAI_API_KEY:-mock-key}
+      GW_ANTHROPIC_BASE_URL: ${GW_ANTHROPIC_BASE_URL:-http://mock-anthropic:9002}
+      GW_ANTHROPIC_API_KEY: ${GW_ANTHROPIC_API_KEY:-mock-key}
+      GW_OLLAMA_BASE_URL: ${GW_OLLAMA_BASE_URL:-http://host.docker.internal:11434/v1}
+      GW_REDIS_URL: redis://redis:6379/0
+      GW_LEDGER_PATH: /data/ledger.sqlite3
+      OTEL_EXPORTER_OTLP_ENDPOINT: http://jaeger:4318
+    extra_hosts: ["host.docker.internal:host-gateway"]
+    volumes: ["ledger:/data"]
+    depends_on: [redis, mock-openai, mock-anthropic, jaeger]
+
+  mock-openai:
+    <<: *mock
+    environment: { <<: *mock-env, MOCK_NAME: mock-openai, MOCK_PORT: "9001" }
+    ports: ["127.0.0.1:9001:9001"]
+
+  mock-anthropic:
+    <<: *mock
+    environment: { <<: *mock-env, MOCK_NAME: mock-anthropic, MOCK_PORT: "9002" }
+    ports: ["127.0.0.1:9002:9002"]
+
+  redis:
+    image: redis:7-alpine
+
+  prometheus:
+    image: prom/prometheus:v2.55.1
+    command:
+      - --config.file=/etc/prometheus/prometheus.yml
+      - --web.external-url=http://localhost:8000/prometheus/
+    volumes: ["./observability/prometheus.yml:/etc/prometheus/prometheus.yml:ro"]
+
+  grafana:
+    image: grafana/grafana:11.3.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+      GF_DASHBOARDS_DEFAULT_HOME_DASHBOARD_PATH: /var/lib/grafana/dashboards/gateway.json
+      GF_SERVER_ROOT_URL: http://localhost:8000/grafana/
+      GF_SERVER_SERVE_FROM_SUB_PATH: "true"
+    volumes:
+      - ./observability/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./observability/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    depends_on: [prometheus]
+
+  jaeger:
+    image: jaegertracing/all-in-one:1.62.0
+    environment: { COLLECTOR_OTLP_ENABLED: "true", QUERY_BASE_PATH: /jaeger }
+
+volumes:
+  ledger:
