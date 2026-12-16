@@ -147,8 +147,23 @@ def main() -> None:
     parser.add_argument("--name", default=os.environ.get("MOCK_NAME", "mock"))
     parser.add_argument("--host", default=os.environ.get("MOCK_HOST", "127.0.0.1"))
     parser.add_argument("--port", type=int, default=int(os.environ.get("MOCK_PORT", "9001")))
+    parser.add_argument("--serve", default="",
+                        help="several mocks in one process, e.g. mock-openai:9001,mock-anthropic:9002 "
+                             "(saves memory and start-up time on small hosts)")
     args = parser.parse_args()
-    uvicorn.run(create_app(args.name), host=args.host, port=args.port, log_level="warning")
+    if not args.serve:
+        uvicorn.run(create_app(args.name), host=args.host, port=args.port, log_level="warning")
+        return
+
+    async def serve_all() -> None:
+        servers = []
+        for item in args.serve.split(","):
+            name, port = item.strip().rsplit(":", 1)
+            config = uvicorn.Config(create_app(name), host=args.host, port=int(port), log_level="warning")
+            servers.append(uvicorn.Server(config))
+        await asyncio.gather(*(s.serve() for s in servers))
+
+    asyncio.run(serve_all())
 
 
 if __name__ == "__main__":

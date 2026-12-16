@@ -61,6 +61,22 @@ python -m venv .venv
 Without Redis the rate limiter runs in memory (fine for one process). Without Docker there is no
 Grafana, Jaeger or Prometheus, so those links in the portal won't work.
 
+## Deploy to Render (free, lite)
+
+[![Deploy to Render](https://render.com/images/deploy-to-render-button.svg)](https://render.com/deploy?repo=https://github.com/avipluto/llm-gateway)
+
+[render.yaml](render.yaml) deploys a **lite** version ([deploy/render/](deploy/render/)) that fits Render's free web
+service (512 MB RAM, 0.1 CPU). It includes the gateway, the admin portal and the API, with three mock providers in one
+process. Grafana, Prometheus and Jaeger are left out because they need more memory, and the portal hides their links.
+
+1. On Render: **New → Blueprint**, then pick this repository (or use the button above).
+2. When asked for `GW_ADMIN_KEY`, enter a secret you choose. It is the admin portal's sign-in key.
+   Without it the portal stays locked, and the demo admin key in this repo never works on a public deploy.
+
+Tested locally under the same limits (`docker run --memory=512m --cpus=0.1 ...`): about 95 MB of memory, ready
+in about 45 seconds. Free services sleep after 15 minutes without visitors, so the first request after a pause
+waits for that start-up. Data lives in `/tmp` and resets when the service restarts.
+
 ## Deploy to Hugging Face Spaces
 
 [deploy/hf-space/](deploy/hf-space/) packs the whole stack into one container: Caddy, the gateway,

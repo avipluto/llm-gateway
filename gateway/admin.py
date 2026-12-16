@@ -10,11 +10,13 @@
 """
 from __future__ import annotations
 
+import os
+import re
 from pathlib import Path
 from typing import TYPE_CHECKING
 
 from fastapi import APIRouter, Request
-from fastapi.responses import FileResponse
+from fastapi.responses import HTMLResponse, RedirectResponse
 from pydantic import BaseModel, Field
 
 from .auth import require_admin
@@ -61,10 +63,17 @@ def admin_router(gw: "Gateway") -> APIRouter:
                 "spent_usd": round(spent, 6),
                 "budget_used_pct": round(100 * spent / t.monthly_budget_usd, 2) if t.monthly_budget_usd else None}
 
+    @r.get("/", include_in_schema=False)
+    async def root():
+        return RedirectResponse("/admin", status_code=302)
+
     @r.get("/admin", include_in_schema=False)
     @r.get("/admin/", include_in_schema=False)
     async def portal():
-        return FileResponse(UI, headers={"Cache-Control": "no-store",
+        html = UI.read_text(encoding="utf-8")
+        if os.environ.get("GW_OBSERVABILITY", "1") == "0":  # lite deploy: no Grafana/Jaeger/Prometheus to link to
+            html = re.sub(r"<!--observability-->.*?<!--/observability-->", "", html, flags=re.S)
+        return HTMLResponse(html, headers={"Cache-Control": "no-store",
                                          "Content-Security-Policy": "default-src 'self'; style-src 'self' "
                                          "'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
                                          # Hugging Face shows a Space inside an iframe on huggingface.co

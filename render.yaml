@@ -1,0 +1,15 @@
+# Render Blueprint: the lite gateway (portal + API + mock providers) on Render's free plan.
+# In Render: New -> Blueprint -> pick this repo. You'll be asked for GW_ADMIN_KEY:
+# choose your own secret. That is the key for signing in to the admin portal.
+services:
+  - type: web
+    name: llm-gateway
+    runtime: docker
+    plan: free
+    dockerfilePath: ./deploy/render/Dockerfile
+    dockerContext: .
+    healthCheckPath: /healthz
+    autoDeploy: true
+    envVars:
+      - key: GW_ADMIN_KEY
+        sync: false

@@ -96,9 +96,11 @@
   <h1>LLM Gateway</h1>
   <nav aria-label="Tools">
     <a href="/admin" class="on" aria-current="page">Teams &amp; keys</a>
+    <!--observability-->
     <a href="/grafana/d/llm-gateway/llm-gateway" target="_blank" rel="noopener" title="Live charts: traffic, failovers, spend (Grafana)">Dashboard<span class="ext">↗</span></a>
     <a href="/jaeger/search?service=llm-gateway" target="_blank" rel="noopener" title="Step-by-step timeline of each request (Jaeger)">Traces<span class="ext">↗</span></a>
     <a href="/prometheus/graph" target="_blank" rel="noopener" title="Raw metrics and queries (Prometheus)">Metrics<span class="ext">↗</span></a>
+    <!--/observability-->
     <a href="/docs" target="_blank" rel="noopener" title="Interactive API reference">API docs<span class="ext">↗</span></a>
   </nav>
   <div id="providers"></div>

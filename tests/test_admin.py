@@ -138,3 +138,18 @@ def test_public_deploy_without_secret_disables_admin(tmp_path, monkeypatch):
     monkeypatch.setenv("GW_ADMIN_KEY_REQUIRED", "1")
     apply_admin_key_env(s)
     assert s.admin_key_sha256 is None  # the public demo admin key no longer works
+
+
+async def test_root_redirects_to_portal(make_client):
+    async with make_client() as c:
+        r = await c.get("/")
+    assert r.status_code == 302 and r.headers["location"] == "/admin"
+
+
+async def test_lite_mode_hides_observability_links(make_client, monkeypatch):
+    async with make_client() as c:
+        full = (await c.get("/admin")).text
+        monkeypatch.setenv("GW_OBSERVABILITY", "0")
+        lite = (await c.get("/admin")).text
+    assert "/grafana/" in full and "/grafana/" not in lite and "/jaeger/" not in lite
+    assert 'href="/docs"' in lite and "Register a team" in lite
