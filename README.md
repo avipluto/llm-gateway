@@ -29,11 +29,11 @@ It speaks the OpenAI Chat Completions API (including streaming), so any OpenAI S
 
 ## Watch: how it works in 50 seconds
 
-[![LLM Gateway explainer: one request travels through a cardboard mailroom](docs/explainer-poster.jpg)](docs/llm-gateway-explainer.mp4)
+[![LLM Gateway explainer: one request travels through a cardboard mailroom](docs/explainer-poster.jpg)](https://github.com/avipluto/llm-gateway/raw/main/docs/llm-gateway-explainer.mp4)
 
 One request, *"Where is my order?"*, goes through the gateway: its key is checked, the intern's flood is rate-limited,
 the budget is checked, OpenAI fails over to Anthropic, and the cost is written to the ledger.
-Click the picture to play ([docs/llm-gateway-explainer.mp4](docs/llm-gateway-explainer.mp4)).
+Click the picture to play or download ([docs/llm-gateway-explainer.mp4](https://github.com/avipluto/llm-gateway/raw/main/docs/llm-gateway-explainer.mp4)).
 
 <sub>Sound effects from Openverse/Freesound: "Metal Clank 1" by JustInvoke (CC BY 4.0); the others are CC0. Music from the HeyGen catalog.</sub>
 
