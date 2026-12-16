@@ -35,7 +35,7 @@ One request, *"Where is my order?"*, goes through the gateway: its key is checke
 the budget is checked, OpenAI fails over to Anthropic, and the cost is written to the ledger.
 Click the picture to play ([docs/llm-gateway-explainer.mp4](docs/llm-gateway-explainer.mp4)).
 
-<sub>Sound effects: "Metal Clank 1" by JustInvoke and "Waterdrop" by Porphyr (freesound.org), CC BY 4.0. Other sounds CC0.</sub>
+<sub>Sound effects from Openverse/Freesound: "Metal Clank 1" by JustInvoke (CC BY 4.0); the others are CC0. Music from the HeyGen catalog.</sub>
 
 ## Run it for free
 
