@@ -1,7 +1,5 @@
 # LLM Gateway
 
-**Live demo:** https://aviral1629-llm-gateway.hf.space
-
 One proxy that every LLM request in a company goes through. Apps talk to the gateway
 instead of calling OpenAI, Anthropic or Ollama directly, and the gateway:
 
@@ -63,13 +61,11 @@ python -m venv .venv
 Without Redis the rate limiter runs in memory (fine for one process). Without Docker there is no
 Grafana, Jaeger or Prometheus, so those links in the portal won't work.
 
-## Deploy to Hugging Face Spaces (free)
-
-**Live demo:** https://aviral1629-llm-gateway.hf.space (Space page: https://huggingface.co/spaces/aviral1629/llm-gateway)
+## Deploy to Hugging Face Spaces
 
 [deploy/hf-space/](deploy/hf-space/) packs the whole stack into one container: Caddy, the gateway,
-three mock providers, Prometheus, Grafana, Jaeger and an always-on demo traffic generator. Hugging Face's
-free CPU Spaces can run it.
+three mock providers, Prometheus, Grafana, Jaeger and an always-on demo traffic generator. Docker Spaces
+need a Hugging Face PRO plan; the same image runs on any host that runs one Docker container.
 
 ```powershell
 pip install huggingface_hub
