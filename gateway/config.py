@@ -1,6 +1,8 @@
 """Load and validate gateway.yaml."""
 from __future__ import annotations
 
+import hashlib
+import logging
 import os
 import re
 from pathlib import Path
@@ -9,6 +11,7 @@ from typing import Literal
 import yaml
 from pydantic import BaseModel, Field, model_validator
 
+log = logging.getLogger("gateway.config")
 _ENV = re.compile(r"\$\{([A-Z0-9_]+)(?::-([^}]*))?\}")
 
 
@@ -90,4 +93,20 @@ class Settings(BaseModel):
 def load_settings(path: str | os.PathLike | None = None) -> Settings:
     path = Path(path or os.environ.get("GATEWAY_CONFIG", "config/gateway.yaml"))
     raw = yaml.safe_load(_expand_env(path.read_text(encoding="utf-8")))
-    return Settings.model_validate(raw)
+    settings = Settings.model_validate(raw)
+    apply_admin_key_env(settings)
+    return settings
+
+
+def apply_admin_key_env(settings: Settings) -> None:
+    """GW_ADMIN_KEY (a secret env var) replaces the admin key from the config file.
+
+    With GW_ADMIN_KEY_REQUIRED=1 (set for public deployments) and no GW_ADMIN_KEY,
+    the admin API is switched off, so the public demo admin key never works there.
+    """
+    key = os.environ.get("GW_ADMIN_KEY", "").strip()
+    if key:
+        settings.admin_key_sha256 = hashlib.sha256(key.encode()).hexdigest()
+    elif os.environ.get("GW_ADMIN_KEY_REQUIRED") == "1":
+        settings.admin_key_sha256 = None
+        log.warning("GW_ADMIN_KEY is not set: the admin portal and admin API are disabled")

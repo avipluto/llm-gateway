@@ -61,6 +61,26 @@ python -m venv .venv
 Without Redis the rate limiter runs in memory (fine for one process). Without Docker there is no
 Grafana, Jaeger or Prometheus, so those links in the portal won't work.
 
+## Deploy to Hugging Face Spaces (free)
+
+[deploy/hf-space/](deploy/hf-space/) packs the whole stack into one container: Caddy, the gateway,
+three mock providers, Prometheus, Grafana, Jaeger and an always-on demo traffic generator. Hugging Face's
+free CPU Spaces can run it.
+
+```powershell
+pip install huggingface_hub
+hf auth login                              # once, with a token that can write
+python deploy/hf-space/publish.py          # creates or updates <you>/llm-gateway from the last commit
+```
+
+Then, in the Space's **Settings → Variables and secrets**, add a secret named `GW_ADMIN_KEY` with an admin key
+you choose. Without it the public deployment keeps the admin portal locked (`GW_ADMIN_KEY_REQUIRED=1`),
+so the demo admin key in this repo never works there. Grafana is read-only for visitors, and its login is
+switched off. Data lives in `/tmp`, so a restart of the Space starts with an empty ledger.
+
+To test the image locally: `docker build -f deploy/hf-space/Dockerfile -t llm-gateway-space .` and
+`docker run -p 127.0.0.1:7860:7860 -e GW_ADMIN_KEY=<secret> llm-gateway-space`, then open http://localhost:7860.
+
 ## Admin portal
 
 Open **http://localhost:8000** and sign in with the admin key (`gw-demo-admin-key` in the demo config).

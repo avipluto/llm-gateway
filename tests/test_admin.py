@@ -9,7 +9,7 @@ async def test_portal_page_is_served(make_client):
     async with make_client() as c:
         r = await c.get("/admin")
     assert r.status_code == 200 and "Register a team" in r.text
-    assert "frame-ancestors 'none'" in r.headers["content-security-policy"]
+    assert "frame-ancestors 'self' https://huggingface.co" in r.headers["content-security-policy"]
 
 
 async def test_admin_api_needs_admin_key(make_client):
@@ -116,3 +116,25 @@ async def test_estimate(make_client):
     assert est["suggested"]["monthly_budget_usd"] == 60000.0  # 45k x 1.25 = 56.25k, rounded up to 60k
     assert est["suggested"]["requests_per_minute"] == 10      # tiny traffic -> the minimum
     assert missing.status_code == 404
+
+
+def test_admin_key_from_secret_env(tmp_path, monkeypatch):
+    from conftest import make_settings
+    from gateway.auth import hash_key
+    from gateway.config import apply_admin_key_env
+
+    s = make_settings(tmp_path)
+    monkeypatch.setenv("GW_ADMIN_KEY", "my-secret")
+    apply_admin_key_env(s)
+    assert s.admin_key_sha256 == hash_key("my-secret")
+
+
+def test_public_deploy_without_secret_disables_admin(tmp_path, monkeypatch):
+    from conftest import make_settings
+    from gateway.config import apply_admin_key_env
+
+    s = make_settings(tmp_path)
+    monkeypatch.delenv("GW_ADMIN_KEY", raising=False)
+    monkeypatch.setenv("GW_ADMIN_KEY_REQUIRED", "1")
+    apply_admin_key_env(s)
+    assert s.admin_key_sha256 is None  # the public demo admin key no longer works

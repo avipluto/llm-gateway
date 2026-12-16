@@ -1,0 +1,82 @@
+# LLM gateway configuration for the public Hugging Face Space.
+# Same as config/gateway.yaml, but the demo teams get larger budgets because the Space runs
+# demo traffic all day. All providers there are mocks, so every dollar shown is simulated.
+# ${VAR:-default} is replaced with the environment variable VAR, or the default.
+# By default "openai" and "anthropic" point at the local mock providers, so the
+# whole project runs for free. To use the real APIs, set GW_OPENAI_BASE_URL /
+# GW_OPENAI_API_KEY (and the GW_ANTHROPIC_ equivalents). The GW_ prefix keeps
+# them apart from SDK variables such as ANTHROPIC_BASE_URL that may already be set.
+
+providers:
+  openai:
+    type: openai
+    base_url: ${GW_OPENAI_BASE_URL:-http://127.0.0.1:9001/v1}
+    api_key: ${GW_OPENAI_API_KEY:-mock-key}
+    timeout_s: 20
+  anthropic:
+    type: anthropic
+    base_url: ${GW_ANTHROPIC_BASE_URL:-http://127.0.0.1:9002}
+    api_key: ${GW_ANTHROPIC_API_KEY:-mock-key}
+    timeout_s: 20
+  ollama:
+    type: ollama
+    base_url: ${GW_OLLAMA_BASE_URL:-http://127.0.0.1:11434/v1}
+    timeout_s: 120
+
+# Model aliases that apps ask for -> ordered fallback list of real models.
+routes:
+  fast:
+    - { provider: openai, model: gpt-4o-mini }
+    - { provider: anthropic, model: claude-haiku-5-5 }
+    - { provider: ollama, model: qwen2.5:3b }
+  smart:
+    - { provider: anthropic, model: claude-sonnet-5-5 }
+    - { provider: openai, model: gpt-4o }
+    - { provider: ollama, model: qwen2.5:3b }
+  local:
+    - { provider: ollama, model: qwen2.5:3b }
+
+# USD per 1M tokens. EXAMPLE numbers: check each provider's pricing page before
+# trusting the cost figures. Models not listed (e.g. local Ollama) cost 0.
+prices:
+  gpt-4o-mini: { input_per_mtok: 0.15, output_per_mtok: 0.60 }
+  gpt-4o: { input_per_mtok: 2.50, output_per_mtok: 10.00 }
+  claude-haiku-5-5: { input_per_mtok: 1.00, output_per_mtok: 5.00 }
+  claude-sonnet-5-5: { input_per_mtok: 3.00, output_per_mtok: 15.00 }
+
+# Teams. Keys are stored only as SHA-256 hashes; make new ones with
+# `python scripts/new_key.py <team>`. The demo keys below are public: replace
+# them before running this anywhere but your own machine.
+teams:
+  - name: support          # key: gw-demo-support-key
+    key_sha256: b594f60ce9fdf84f442e8a49929e066e392f430b9e0733b326e9ebfaef169784
+    allowed_models: [fast, smart]
+    monthly_budget_usd: 200.00
+    requests_per_minute: 120
+    tokens_per_minute: 60000
+  - name: search           # key: gw-demo-search-key
+    key_sha256: 82e8a76c6bc37897af22382518e4bbbcf7b06b49c04c23ecdb1ba2f8f379c95d
+    allowed_models: [smart, local]
+    monthly_budget_usd: 2000.00
+    requests_per_minute: 120
+    tokens_per_minute: 60000
+  - name: intern           # key: gw-demo-intern-key
+    key_sha256: a4a841f769661bc24fb63bfad3a6fafaff7c0f705f86ece1e0986237a98ea299
+    allowed_models: [fast]
+    monthly_budget_usd: 0.50
+    requests_per_minute: 20
+    tokens_per_minute: 8000
+
+admin_key_sha256: b1f6d5f50702136bab88222e5b79a67e73ab23fd8807cc661b38899defc2ca2c   # gw-demo-admin-key
+
+retry:
+  attempts_per_target: 2     # tries on the same provider before failing over
+  backoff_s: 0.2
+
+circuit:
+  failure_threshold: 3       # consecutive failures that open the breaker
+  cooldown_s: 20             # how long a provider is skipped once open
+
+default_max_tokens: 512
+redis_url: ${GW_REDIS_URL:-}          # empty = in-memory rate limiter (single process)
+ledger_path: ${GW_LEDGER_PATH:-data/ledger.sqlite3}

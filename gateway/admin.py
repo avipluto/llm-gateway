@@ -67,7 +67,8 @@ def admin_router(gw: "Gateway") -> APIRouter:
         return FileResponse(UI, headers={"Cache-Control": "no-store",
                                          "Content-Security-Policy": "default-src 'self'; style-src 'self' "
                                          "'unsafe-inline'; script-src 'self' 'unsafe-inline'; "
-                                         "frame-ancestors 'none'"})
+                                         # Hugging Face shows a Space inside an iframe on huggingface.co
+                                         "frame-ancestors 'self' https://huggingface.co"})
 
     @r.get("/admin/api/overview")
     async def overview(request: Request):

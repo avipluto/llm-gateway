@@ -4,10 +4,10 @@ datasources:
     uid: prometheus
     type: prometheus
     access: proxy
-    url: http://prometheus:9090/prometheus
+    url: http://${PROMETHEUS_ADDR}/prometheus
     isDefault: true
   - name: Jaeger
     uid: jaeger
     type: jaeger
     access: proxy
-    url: http://jaeger:16686/jaeger
+    url: http://${JAEGER_ADDR}/jaeger

@@ -1,30 +1,32 @@
-# One front door for everything at http://localhost:8000
+# One front door for everything, at http://localhost:8000 with docker compose
+# (or the Space's URL on Hugging Face, where it listens on 7860).
 #   /             -> admin portal (redirect)
 #   /admin, /v1   -> the gateway (portal, OpenAI-compatible API, /metrics, /docs)
 #   /grafana      -> Grafana dashboard
 #   /jaeger       -> Jaeger traces
 #   /prometheus   -> Prometheus
+# Addresses default to the docker compose service names; the Space overrides them.
 {
 	admin off
 	auto_https off
 }
 
-:8000 {
+:{$FRONT_PORT:8000} {
 	handle /grafana* {
-		reverse_proxy grafana:3000
+		reverse_proxy {$GRAFANA_ADDR:grafana:3000}
 	}
 	handle /jaeger* {
-		reverse_proxy jaeger:16686
+		reverse_proxy {$JAEGER_ADDR:jaeger:16686}
 	}
 	handle /prometheus* {
-		reverse_proxy prometheus:9090
+		reverse_proxy {$PROMETHEUS_ADDR:prometheus:9090}
 	}
 	handle / {
 		redir * /admin 302
 	}
 	handle {
 		# flush_interval -1 passes streamed (SSE) chat responses through immediately
-		reverse_proxy gateway:8000 {
+		reverse_proxy {$GATEWAY_ADDR:gateway:8000} {
 			flush_interval -1
 		}
 	}
